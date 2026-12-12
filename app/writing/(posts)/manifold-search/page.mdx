@@ -1,3 +1,4 @@
+import { PostDetails } from '@/components/post-details'
 import { sitePath } from '@/lib/site-url'
 import { PostCover } from '@/components/post-cover'
 import { SiteNav } from '@/components/site-nav'
@@ -14,17 +15,13 @@ export const metadata = {
 <header className="article-masthead">
   <PostCover slug="manifold-search" hero />
   <div className="masthead-copy">
+    <p className="post-kicker"><time dateTime="2026-12-11">December 11, 2026</time><span>Research draft</span></p>
     <h1>Can we train a language model in a smaller search space?</h1>
   </div>
 </header>
 
 <main className="article-shell" id="main-content">
-  <dl className="masthead-meta">
-    <div><dt>Category</dt><dd>Research note</dd></div>
-    <div><dt>Author</dt><dd>Arjun Manjunath</dd></div>
-    <div><dt>Published</dt><dd><time dateTime="2026-12-11">December 11, 2026</time></dd></div>
-    <div><dt>Reading time</dt><dd>30–45 min</dd></div>
-  </dl>
+  <PostDetails slug="manifold-search" readingTime="30–45 min" tags={["Manifolds", "Optimization", "Language models"]} />
   <ArticleContents items={[{ href: "#the-manifold-hypothesis", label: "The manifold hypothesis" }, { href: "#token-embeddings", label: "Token geometry" }, { href: "#weight-space", label: "Weight space" }, { href: "#learning-with-known-geometry", label: "Known geometry" }, { href: "#mapping-networks", label: "Mapping Networks" }, { href: "#the-llm-experiment", label: "The LLM experiment" }, { href: "#references", label: "References" }]} />
   <article className="prose">
     <header className="article-intro">

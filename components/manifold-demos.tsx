@@ -18,7 +18,7 @@ export function PixelManifoldDemo() {
   })
 
   return (
-    <figure className={styles.figure}>
+    <figure className={styles.figure} data-interactive-figure>
       <div className={styles.pixels} aria-hidden="true">
         {pixels.map((value, index) => (
           <span key={index} style={{ opacity: value.toFixed(4) }} />
@@ -50,7 +50,7 @@ export function WeightSearchDemo() {
   ]
 
   return (
-    <figure className={styles.figure}>
+    <figure className={styles.figure} data-interactive-figure>
       <button type="button" className={styles.caseButton} aria-pressed={fixed}
         onClick={() => {
           setFixed(!fixed)
@@ -94,7 +94,7 @@ export function NeighborhoodGrowthDemo() {
   const centerY = 84
 
   return (
-    <figure className={styles.figure}>
+    <figure className={styles.figure} data-interactive-figure>
       <svg viewBox="0 0 320 182" role="img" aria-label="A ball centered on one of two parallel lines">
         <circle cx={centerX} cy={centerY} r={(scale * radius).toFixed(3)}
           fill="var(--paper)" stroke="var(--rule)" strokeDasharray="4 4" />

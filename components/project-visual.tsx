@@ -1,12 +1,15 @@
-export function ProjectVisual({ kind }: { kind: string }) {
-  if (kind === 'traffic') {
-    return <svg viewBox="0 0 360 150" role="img" aria-label="Diagram of objects tracked across multiple camera views"><path d="M10 22h105v100H10zM132 22h105v100H132zM254 22h96v100h-96z" fill="none" stroke="currentColor" strokeWidth="1"/><path d="M10 88h105M132 62h105M254 96h96" stroke="currentColor" strokeDasharray="3 4"/><circle cx="54" cy="62" r="7" fill="var(--teal)"/><circle cx="174" cy="48" r="7" fill="var(--teal)"/><circle cx="289" cy="74" r="7" fill="var(--teal)"/><path d="M61 62C105 62 119 48 167 48M181 48c46 0 53 26 101 26" fill="none" stroke="var(--teal)" strokeWidth="2" strokeDasharray="4 4"/><text x="17" y="15">CAM 01</text><text x="139" y="15">CAM 02</text><text x="261" y="15">CAM 03</text></svg>
-  }
-  if (kind === 'manifold') {
-    return <svg viewBox="0 0 360 150" role="img" aria-label="A low-dimensional curve passing through a parameter space"><path d="M20 126H342M32 138V12" stroke="currentColor" strokeWidth="1"/><path d="M44 111C75 105 72 54 111 63s34 50 68 31 26-68 62-55 42 42 81 7" fill="none" stroke="var(--teal)" strokeWidth="2"/><g fill="var(--teal)"><circle cx="44" cy="111" r="3"/><circle cx="111" cy="63" r="3"/><circle cx="179" cy="94" r="3"/><circle cx="241" cy="39" r="3"/><circle cx="322" cy="46" r="3"/></g><text x="42" y="25">latent path</text><text x="283" y="137">weights →</text></svg>
-  }
-  if (kind === 'metal') {
-    return <svg viewBox="0 0 360 150" role="img" aria-label="A small computational graph with connected tensor operations"><g fill="none" stroke="currentColor"><rect x="20" y="51" width="74" height="44"/><rect x="143" y="20" width="74" height="44"/><rect x="143" y="91" width="74" height="44"/><rect x="266" y="51" width="74" height="44"/><path d="M94 73h27l22-31M121 73l22 40M217 42l22 31h27M217 113l22-40" stroke="var(--teal)" strokeWidth="2"/></g><g fill="currentColor" textAnchor="middle"><text x="57" y="78">tensor</text><text x="180" y="47">matmul</text><text x="180" y="118">grad</text><text x="303" y="78">Metal GPU</text></g></svg>
-  }
-  return <svg viewBox="0 0 360 150" role="img" aria-label="Spiking activity across three visual processing stages"><path d="M15 42h330M15 83h330M15 124h330" stroke="currentColor" strokeDasharray="2 4"/><path d="M36 42v-17m20 17v-8m37 8V13m14 29V31m42 52V58m28 25V51m42 25V46m22 58V87m21 37V98m41 0V66m24 58v-20" stroke="var(--teal)" strokeWidth="2"/><text x="18" y="18">RETINA</text><text x="18" y="59">LGN</text><text x="18" y="100">V1</text></svg>
+import Image from 'next/image'
+import { sitePath } from '@/lib/site-url'
+
+const descriptions = {
+  traffic: 'A teal tracking box follows the same vehicle across three camera views.',
+  manifold: 'A single latent coordinate traces a curved path across a surface in weight space.',
+  metal: 'Two tensors feed a matrix multiplication whose output is divided into GPU tiles.',
+  spikes: 'Illustrative spike trains carry visual signals from retina through LGN to V1.',
+  palamedes: 'Direct training adjusts the weights themselves. Mapped training projects a shorter trainable vector into the same layer shape.',
+}
+
+export function ProjectVisual({ kind }: { kind: keyof typeof descriptions }) {
+  return <Image className="project-plate" src={sitePath(`/figures/projects/${kind}.webp`)}
+    width={1200} height={kind === "palamedes" ? 614 : 675} alt={descriptions[kind]} />
 }

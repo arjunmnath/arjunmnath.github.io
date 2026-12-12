@@ -21,7 +21,7 @@ export function InteractiveDemo() {
   }).join(' ')
 
   return (
-    <figure className="interactive-figure" aria-labelledby="rope-figure-title">
+    <figure className="interactive-figure" data-interactive-figure aria-labelledby="rope-figure-title">
       <div className="figure-heading"><span>INTERACTIVE FIGURE 01</span><span id="rope-figure-title">ROTARY PHASE EXPLORER</span></div>
       <div className="demo-grid">
         <div className="plot-panel">

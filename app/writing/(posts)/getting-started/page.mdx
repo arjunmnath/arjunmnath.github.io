@@ -1,3 +1,4 @@
+import { PostDetails } from '@/components/post-details'
 import { PostCover } from '@/components/post-cover'
 import { SiteNav } from '@/components/site-nav'
 import { ArticleContents } from '@/components/article-tools'
@@ -9,16 +10,13 @@ export const metadata = { title: 'Getting started', description: 'A practical gu
 <header className="article-masthead">
   <PostCover slug="getting-started" hero />
   <div className="masthead-copy">
+    <p className="post-kicker"><span>Guide</span></p>
     <h1>Getting started with this site<span className="title-period">.</span></h1>
   </div>
 </header>
 
 <main className="article-shell" id="main-content">
-  <dl className="masthead-meta">
-    <div><dt>Category</dt><dd>Site guide</dd></div>
-    <div><dt>Author</dt><dd>Arjun Manjunath</dd></div>
-    <div><dt>Reading time</dt><dd>5 min</dd></div>
-  </dl>
+  <PostDetails slug="getting-started" readingTime="5 min" tags={["MDX", "Publishing", "Interactive figures"]} />
   <ArticleContents items={[{ href: "#what-is-here", label: "What is here" }, { href: "#updating-portfolio-content", label: "Updating content" }, { href: "#writing-a-post", label: "Writing a post" }, { href: "#built-in-writing-features", label: "Writing features" }, { href: "#math-and-citations", label: "Math and citations" }, { href: "#building-an-interactive-block", label: "Interactive blocks" }, { href: "#run-the-site-locally", label: "Run locally" }]} />
   <article className="prose">
     <p className="article-deck">A field guide to the portfolio, writing, and interactive experiments.</p>

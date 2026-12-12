@@ -1,3 +1,4 @@
+import { PostDetails } from '@/components/post-details'
 import { PostCover } from '@/components/post-cover'
 import { SiteNav } from '@/components/site-nav'
 import { InteractiveDemo } from '@/components/interactive-demo'
@@ -10,16 +11,13 @@ export const metadata = { title: 'How does RoPE give transformers a sense of pos
 <header className="article-masthead">
   <PostCover slug="rope-explainer" hero />
   <div className="masthead-copy">
+    <p className="post-kicker"><span>Explanation</span></p>
     <h1>How does RoPE give transformers a sense of position?</h1>
   </div>
 </header>
 
 <main className="article-shell" id="main-content">
-  <dl className="masthead-meta">
-    <div><dt>Category</dt><dd>Interactive explainer · Sample</dd></div>
-    <div><dt>Author</dt><dd>Arjun Manjunath</dd></div>
-    <div><dt>Reading time</dt><dd>8 min</dd></div>
-  </dl>
+  <PostDetails slug="rope-explainer" readingTime="8 min" tags={["Transformers", "Attention", "Position embeddings"]} />
   <ArticleContents items={[{ href: "#try-the-rotation", label: "Try the rotation" }, { href: "#where-relative-distance-comes-from", label: "Relative distance" }, { href: "#references", label: "References" }]} />
   <article className="prose">
     <p className="article-deck">A geometric way to rotate token representations so attention can reason about relative distance.</p>
@@ -65,4 +63,3 @@ export const metadata = { title: 'How does RoPE give transformers a sense of pos
 </main>
 
 [^rope]: RoPE is short for rotary position embedding; the original paper uses this full name.
-

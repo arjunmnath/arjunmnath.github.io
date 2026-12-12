@@ -7,7 +7,7 @@ export const projects = [
     description:
       'A CCTV analytics pipeline combining detection, tracking, cross-camera identity association, and visual-language retrieval.',
     tags: ['Computer vision', 'Tracking', 'VLM'],
-    visual: 'traffic',
+    visual: 'traffic' as const,
   },
   {
     number: '02',
@@ -17,7 +17,7 @@ export const projects = [
     description:
       'A latent parameterization framework that reduced trainable parameters by up to 274× across several learning tasks.',
     tags: ['PyTorch', 'ML systems', 'Representation learning'],
-    visual: 'manifold',
+    visual: 'manifold' as const,
   },
   {
     number: '03',
@@ -27,7 +27,7 @@ export const projects = [
     description:
       'A PyTorch-inspired tensor library with automatic differentiation and compute graphs optimized for Metal.',
     tags: ['C++', 'Metal', 'GPU computing'],
-    visual: 'metal',
+    visual: 'metal' as const,
   },
   {
     number: '04',
@@ -37,7 +37,7 @@ export const projects = [
     description:
       'An implementation of a retina–LGN–V1 architecture exploring temporal spike encoding for visual representation.',
     tags: ['PyTorch', 'Spiking neural networks'],
-    visual: 'spikes',
+    visual: 'spikes' as const,
   },
 ]
 
