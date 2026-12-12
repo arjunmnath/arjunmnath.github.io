@@ -1,0 +1,118 @@
+.figure {
+  display: grid;
+  gap: 12px;
+  margin: 28px 0;
+  padding: clamp(14px, 4vw, 24px);
+  border: 1px solid var(--rule);
+  background: var(--paper-deep);
+}
+
+.figure label,
+.readout {
+  font: 13px/1.5 var(--sans);
+}
+
+.figure label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.figure output {
+  color: var(--teal-dark);
+  font-family: var(--mono);
+}
+
+.figure input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--teal-dark);
+}
+
+.figure figcaption {
+  color: var(--muted);
+  font: italic 16px/1.5 var(--serif);
+}
+
+.pixels {
+  display: grid;
+  grid-template-columns: repeat(15, 1fr);
+  gap: 2px;
+  width: min(100%, 220px);
+  margin-inline: auto;
+  padding: 6px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.pixels span {
+  aspect-ratio: 1;
+  background: var(--teal-dark);
+}
+
+.plot {
+  position: relative;
+  height: clamp(135px, 30vw, 220px);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+}
+
+.line {
+  position: absolute;
+  inset: 86% 6% auto;
+  border-top: 1px dashed var(--muted);
+}
+
+.verticalLabel,
+.horizontalLabel {
+  position: absolute;
+  font: 12px var(--mono);
+  color: var(--muted);
+}
+
+.verticalLabel { top: 5%; left: 50%; }
+.horizontalLabel { right: 4%; bottom: 3%; }
+
+.curve,
+.target,
+.linear {
+  position: absolute;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.curve {
+  width: 3px;
+  height: 3px;
+  background: var(--teal);
+}
+
+.target,
+.linear {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--paper);
+}
+
+.target { background: var(--teal-dark); z-index: 1; }
+.linear { background: var(--ink); }
+
+.caseButton {
+  justify-self: start;
+  background: var(--paper);
+  color: var(--ink);
+  padding: .4rem .75rem;
+  font: 14px var(--sans);
+  border: 1px solid var(--rule);
+  cursor: pointer;
+}
+.caseButton[aria-pressed="true"] { border-color: var(--teal); color: var(--teal-dark); }
+.linear { border-radius: 0; }
+.goalRing {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+  transform: translate(-50%, -50%);
+}

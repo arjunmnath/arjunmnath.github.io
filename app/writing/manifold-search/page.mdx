@@ -1,0 +1,329 @@
+import { sitePath } from '@/lib/site-url'
+import { PostCover } from '@/components/post-cover'
+import { SiteNav } from '@/components/site-nav'
+import { ArticleContents } from '@/components/article-tools'
+import { PixelManifoldDemo, NeighborhoodGrowthDemo, WeightSearchDemo } from '@/components/manifold-demos'
+
+export const metadata = {
+  title: 'Can we train a language model in a smaller search space?',
+  description: 'A mathematical introduction to manifold geometry, token embeddings, intrinsic dimension, and an experiment in training transformers with Mapping Networks.',
+}
+
+<SiteNav active="Writing" />
+
+<header className="article-masthead">
+  <PostCover slug="manifold-search" hero />
+  <div className="masthead-copy">
+    <h1>Can we train a language model in a smaller search space?</h1>
+  </div>
+</header>
+
+<main className="article-shell" id="main-content">
+  <dl className="masthead-meta">
+    <div><dt>Category</dt><dd>Research note</dd></div>
+    <div><dt>Author</dt><dd>Arjun Manjunath</dd></div>
+    <div><dt>Published</dt><dd><time dateTime="2026-12-11">December 11, 2026</time></dd></div>
+    <div><dt>Reading time</dt><dd>30–45 min</dd></div>
+  </dl>
+  <ArticleContents items={[{ href: "#the-manifold-hypothesis", label: "The manifold hypothesis" }, { href: "#token-embeddings", label: "Token geometry" }, { href: "#weight-space", label: "Weight space" }, { href: "#learning-with-known-geometry", label: "Known geometry" }, { href: "#mapping-networks", label: "Mapping Networks" }, { href: "#the-llm-experiment", label: "The LLM experiment" }, { href: "#references", label: "References" }]} />
+  <article className="prose">
+    <header className="article-intro">
+      <p className="article-deck">Could a short vector generate a language model’s weights? This note works through the geometry and proposes an experiment to find out.</p>
+      </header>
+
+
+  Imagine that training a language model gave you a choice. You could adjust every weight independently, as usual, or you could write down a function that generates all those weights from a much shorter vector and train that vector instead. The second option sounds attractive until you ask what that function should be. Every choice rules out most of the weights the original model could have used. Why should the remaining ones include a model that learns language well?
+
+  The manifold hypothesis gives us a way to formulate that question. It also gives us a tempting shortcut in the reasoning: if language lives on a small manifold, perhaps the weights needed to model language live on one too. Those are claims about different spaces. We can learn something from putting the two claims next to each other, provided we test them separately.
+
+  I’ll assume you know multivariable calculus, linear algebra, and basic probability. We’ll start with what a manifold actually buys us, work through a case where the hypothesis runs into trouble, and finish by designing an experiment that could change our minds about efficient pretraining.
+
+  ## The manifold hypothesis
+
+  Start with one photograph of an object on a turntable. Store the grayscale image as a vector in $\mathbb R^D$, with one entry per pixel. Now rotate the table through an angle $t$, holding the lighting and camera fixed. In an idealized continuous image model, this gives a map $x(t)$ into a space of potentially millions of pixel values. Locally, one number is enough to generate all of them.
+
+  <PixelManifoldDemo />
+
+  Try changing the angle by a small amount and looking only at the pixels on the edge of the blob. They change in a coordinated way. To first order, all of those changes are described by the single vector $x'(t)$:
+
+  $$
+  x(t+\Delta t)=x(t)+x'(t)\Delta t+O((\Delta t)^2).
+  $$
+
+  The display uses a smooth synthetic image so that the analogy survives discretization. A real camera adds noise, sampling artifacts, and potentially abrupt changes at occlusion boundaries. A symmetric object can also give the same image at multiple angles. Treating the image family as a manifold requires conditions on the observation map, even when the physical configuration space is already familiar.
+
+  ### Charts make “locally” precise
+
+  A smooth $d$-manifold $M$ is a space covered by coordinate charts $\varphi:U\to V\subset\mathbb R^d$, with $U$ open in $M$, $V$ open in $\mathbb R^d$, and smooth changes of coordinates where charts overlap. The usual definition also requires a Hausdorff, second-countable space. These conditions keep local descriptions compatible with a well-behaved global space.
+
+  For an embedded manifold, we can often reason in the opposite direction. A local parametrization $F:V\to\mathbb R^D$ gives the ambient point corresponding to each coordinate vector. Its derivative must have rank $d$, and the parametrization must be a homeomorphism onto the patch it describes. At $p=F(u)$,
+
+  $$
+  T_pM=\operatorname{im} DF(u)\subseteq\mathbb R^D.
+  $$
+
+  Rank tells us how many independent infinitesimal directions are available. The homeomorphism condition rules out using a patch that folds distinct points on top of one another. The curve $t\mapsto(\cos t,\sin t)$ gives valid local coordinates on a circle. One angle in an open interval cannot cover the whole circle with a continuous inverse, because an angle convention has to put its seam somewhere. A small coordinate system can work locally even when the entire space needs several.
+
+  The **manifold hypothesis** is the empirical proposal that high-dimensional observations concentrate on or near a much lower-dimensional manifold, at some useful scale. It may be reasonable for a controlled set of images and dubious for a mixture of sources. A union of two crossing curves fails the local chart test at the intersection even though it can be described succinctly as a union of one-dimensional pieces. Noise can make the observed distribution full-dimensional while leaving a useful approximately low-dimensional structure at larger scales. “Low-dimensional” and “smooth manifold” are different levels of commitment.
+
+  ### Riemannian geometry tells us how far a step goes
+
+  Charts tell us what directions exist. A **Riemannian metric** $g$ assigns a smoothly varying positive definite inner product $g_p$ to each tangent space. For a Euclidean embedding, one natural choice is the induced metric. In local coordinates it is represented by the Gram matrix
+
+  $$
+  G(u)=DF(u)^\top DF(u).
+  $$
+
+  If a curve is written $c(t)=F(u(t))$, its length is
+
+  $$
+  \ell(c)=\int_a^b\sqrt{\dot u(t)^\top G(u(t))\dot u(t)}\,dt.
+  $$
+
+  Taking the infimum of such lengths over paths between two points gives their intrinsic distance when they are in the same connected component. On the unit sphere $S^2$, two unit vectors with angle $\alpha$ have intrinsic distance $\alpha$ and Euclidean chord distance $2\sin(\alpha/2)$. The distances agree to first order as $\alpha$ tends to zero. At antipodal points they are $\pi$ and $2$. An ambient shortcut can look attractive even when it leaves the allowed space entirely.
+
+  <figure className="manifold-sketch">
+    <img src={sitePath("/figures/manifold/arc-and-chord.webp")} width="1536" height="1024" loading="lazy" alt="Two marked points on a wireframe sphere joined by a teal surface arc and a dashed interior chord." />
+    <figcaption>A traveler confined to the sphere must follow its surface. The dashed chord takes a shorter route through the interior.</figcaption>
+  </figure>
+
+  **Exercise.** Parametrize the sphere by colatitude $\theta$ and longitude $\phi$, using $F(\theta,\phi)=(\sin\theta\cos\phi,\sin\theta\sin\phi,\cos\theta)$. Compute the two partial derivatives and their Gram matrix. You should get $\operatorname{diag}(1,\sin^2\theta)$. Why does moving through ten degrees of longitude cost less near a pole? The vanishing coordinate coefficient at a pole comes from the chart becoming singular there. The sphere itself remains smooth.
+
+  The **exponential map** $\operatorname{Exp}_p(v)$ follows the geodesic starting at $p$ with initial velocity $v$ for unit time, wherever the map is defined. Near $p$ it has a local inverse $\operatorname{Log}_p$. On the unit sphere, for $v\in T_pS^2$ and $r=\|v\|$,
+
+  $$
+  \operatorname{Exp}_p(v)=\cos(r)p+\frac{\sin(r)}{r}v,
+  $$
+
+  with the quotient interpreted by its limit at zero. This is a concrete way to move in a tangent direction and end on the manifold. The logarithm cannot select a unique shortest initial velocity at the antipode. That is one reason intrinsic learning methods work with neighborhoods and patch them together.
+
+  ### A Grassmann manifold: the point is a subspace
+
+  Suppose an experiment returns a plane in $\mathbb R^n$, perhaps the span of several principal components. You can store it as a matrix $Q\in\mathbb R^{n\times k}$ with orthonormal columns. Multiplying $Q$ on the right by any $R\in O(k)$ changes the basis and preserves the plane. The **Grassmann manifold** $\operatorname{Gr}(k,n)$ is the space of all such $k$-planes. It identifies those basis choices:
+
+  $$
+  \operatorname{Gr}(k,n)=\operatorname{St}(k,n)/O(k),
+  \qquad \operatorname{St}(k,n)=\{Q:Q^\top Q=I_k\}.
+  $$
+
+  Here is a useful way to see its dimension. Fix one plane $E$ and split $\mathbb R^n=E\oplus E^\perp$. Every sufficiently nearby plane projects isomorphically onto $E$, so it is the graph of a unique linear map $A:E\to E^\perp$. The entries of this $(n-k)\times k$ matrix are local coordinates. There are $k(n-k)$ of them, even though the orthonormal frame you stored has $nk$ entries.
+
+  For a basis-invariant ambient representation, use the rank-$k$ projector $QQ^\top$. For a geometric distance, take two orthonormal frames $Q_1,Q_2$ and compute the singular values $\sigma_i$ of $Q_1^\top Q_2$. The principal angles are $\alpha_i=\arccos(\sigma_i)$. With the usual Grassmann metric the geodesic distance is $\sqrt{\sum_i\alpha_i^2}$. Try $\operatorname{Gr}(1,2)$: a line has no arrowhead, so rotating a unit vector by $\pi$ represents the same point. The principal angle between two lines lies in $[0,\pi/2]$.
+
+  Keep this example in mind. Later, when we choose a random $d$-dimensional search direction in weight space, it is the span that matters for **which weights are reachable**. The choice of basis can still matter for **how an optimizer moves**. An isotropic gradient step in orthonormal coordinates is unchanged by rotating the frame. Coordinate-wise adaptive updates need not have that invariance.
+
+  ## Token embeddings
+
+  A tokenizer turns text into a sequence of discrete IDs. A learned embedding table $E\in\mathbb R^{V\times m}$ replaces ID $i$ by row $e_i$. At a later transformer layer the representation of that token depends on its surrounding context. Here we are asking about the original rows, before they interact with the rest of a sequence.
+
+  A finite table is a finite point cloud. The substantive hypothesis is that the cloud samples, or approximates, a regular underlying geometry. A neighborhood ought to have a meaningful dimension at a scale where there are enough tokens to see structure. A plot of two principal components has already discarded most directions, which makes it a poor place to decide this on visual evidence alone.
+
+  ### Count neighbors as the radius grows
+
+  Near an interior point of a smooth $d$-manifold, with a smooth sampling density $f$ that is positive there, the mass inside a small ambient ball behaves as
+
+  $$
+  \mu(B_r(p)) = f(p)\,\omega_d\,r^d(1+o(1)),
+  $$
+
+  where $\omega_d$ is the volume of the unit ball in $\mathbb R^d$. To see why, choose local coordinates whose derivative at the center is an isometry. Zooming in turns the patch into its tangent plane to first order, and its volume element approaches the Euclidean one. Taking logs makes the exponent visible as a slope:
+
+  $$
+  \log \mu(B_r(p))\approx \log(f(p)\omega_d)+d\log r.
+  $$
+
+  For a table, use counts of nearby rows as a proxy for mass. At tiny radii almost every count is zero or tied. At large radii the ball can cover different neighborhoods, run into boundaries, or approach the diameter of the whole cloud. A fitted slope is a scale-dependent statistic. The hard part of the measurement is deciding what ranges of radii are informative and what patterns should be expected under the null.
+
+  <NeighborhoodGrowthDemo />
+
+  The plot has an exact calculation behind it. A ball of radius $r$ centered on one of two parallel lines separated by one unit captures length $2r$ on its own line. After contact, Pythagoras gives another $2\sqrt{r^2-1}$ on the second line. If $N(r)$ is total captured length, the log–log slope is $rN'(r)/N(r)$. For $r>1$ it simplifies to $r/\sqrt{r^2-1}$. Move the slider across contact and watch the slope jump, then drift back toward one.
+
+  This example helps explain **reach**, the largest radius of a tubular neighborhood in which every point has a unique nearest point on the set. The union of our two lines has reach $1/2$ because points on the midline have two equally near projections. Each line is perfectly smooth. The scale at which you can trust local single-sheet geometry is limited by how close the sheets come. Try deriving the reach before moving on. This plot is an illustration of scale, with no statistical test or token data behind it.
+
+  ### What the token study found
+
+  Robinson, Dey, and Chiang count token neighbors at multiple radii and test whether log-volume growth follows the patterns expected by their manifold model and a two-regime fiber bundle model [@robinson2025tokens]. A fiber bundle is locally a product of a base and a fiber. Intuitively, once your neighborhood has exhausted a thin fiber, further growth can be driven primarily by the base. Their diagnostic looks for departures from the slope behavior allowed by those models. The paper adjusts for multiple testing across token neighborhoods.
+
+  All four studied embedding tables reject the manifold null in the authors’ analysis: GPT-2, Llemma 7B, Mistral 7B, and Pythia 6.9B. Three also reject the fiber bundle null. For Pythia, the study does not reject that more permissive model. That leaves the question open for Pythia. Likewise, significant rejections in some neighborhoods do not tell us the geometry everywhere. The authors also give conditions under which irregularities could persist into outputs and study prompt stability. A local count statistic alone cannot identify why a given prompt is unstable.
+
+  **What I take from the paper.** A single smooth model of the vocabulary is a strong assumption, and the assumptions about scale and sampling deserve to be written down. I would leave the token table unrestricted in the first training experiment. The next question is how training behaves when we constrain the weights elsewhere in the model.
+
+  ## Weight space
+
+  Three spaces now matter. A token embedding lives in $\mathbb R^m$. A hidden state depends on the context and layer. The full collection of model weights is one point $\theta\in\mathbb R^D$. We can define a loss on this last space by averaging the negative log probability assigned to the next token:
+
+  $$
+  \mathcal L(\theta)
+  =-\mathbb E_{(x,y)}\log p_\theta(y\mid x).
+  $$
+
+  Here $x$ is a token prefix and $y$ is the next token. Training estimates this objective using batches. What we care about is whether some restricted set of weights intersects a region that achieves good loss on held-out text, and whether a practical optimizer can find that intersection.
+
+  ### The random subspace experiment
+
+  Li et al. fix a random initialization $\theta_0$ and train only the coordinates $z$ of a randomly oriented affine slice [@li2018intrinsic]:
+
+  $$
+  \theta(z)=\theta_0+Pz,\qquad P\in\mathbb R^{D\times d},\qquad z\in\mathbb R^d.
+  $$
+
+  The columns of $P$ span the accessible directions and remain fixed during training. Set $z=0$ to start at the same initialization. The authors sweep $d$ and use the smallest tested dimension reaching 90% of the direct baseline’s performance as their operational measure, $d_{\mathrm{int90}}$. This depends on the task, architecture, optimizer, budget, and threshold. For next-token training I would use a held-out loss target rather than a fraction of an accuracy score.
+
+  <figure className="manifold-sketch">
+    <img src={sitePath("/figures/manifold/search-slice.webp")} width="1536" height="1024" loading="lazy" alt="A straight teal line from an initial point crosses outer loss contours and misses the innermost ellipse." />
+    <figcaption>Imagine loss decreasing toward the center of these contours. From the marked initialization, changing one coordinate moves the weights along the teal line. Some loss levels are within reach even though the minimum lies off the line.</figcaption>
+  </figure>
+
+  On MNIST, their fully connected network has 199,210 parameters and a reported $d_{\mathrm{int90}}$ of 750. For their LeNet, the estimate is 290 with the original pixels and 1,400 after applying the same random pixel permutation to every image. The permutation preserves all the information and destroys the spatial arrangement the convolutions were designed to use. The contrast tells us that the effective dimension reflects how a particular model’s inductive bias matches its task. Their ImageNet experiment with SqueezeNet, meanwhile, reports an estimate above 500,000. There is no universal compression ratio to carry forward.
+
+  **What changes after pretraining?** On MRPC, a paraphrase classification task, Aghajanyan et al. recovered 90% of full RoBERTa fine-tuning performance by optimizing 200 randomly projected coordinates [@aghajanyan2021intrinsic]. Those coordinates start from weights that already encode a language model. A dimension sweep from random initialization asks how much freedom it takes to learn the representations that fine-tuning starts with.
+
+  Why can a small search work at all? Suppose, as a local idealization, that exact solutions form an $s$-dimensional smooth set in $\mathbb R^D$. If an affine $d$-plane meets that set transversely, the local intersection has dimension $s+d-D$. If $s+d<D$, a generic transverse intersection is empty. This count is conditional on geometry and does not guarantee any meeting, even when the dimension is favorable. The experiment uses a **performance threshold**, so its target may be a thick region rather than an exact solution set. Gradient descent must still reach that region from the prescribed initialization.
+
+  ### What a projected step actually does
+
+  The chain rule gives $\nabla_z\mathcal L=P^\top\nabla_\theta\mathcal L$. A latent SGD step of size $\eta$ therefore induces
+
+  $$
+  \Delta\theta=-\eta PP^\top\nabla_\theta\mathcal L.
+  $$
+
+  If $P^\top P=I_d$, $PP^\top$ is the orthogonal projector onto the chosen plane. Otherwise the singular values of $P$ also affect the step. Li et al. discuss sparse and structured projections to avoid storing a full dense $D\times d$ matrix. Their experiment measures how many coordinates are needed under a training recipe. The projection implementation determines part of what it costs.
+
+  **Work it out.** Let the target be $a=(2,1)$ and the objective be $\mathcal L(\theta)=\tfrac12\|\theta-a\|^2$. Start at the origin and restrict the search to the span of $p=(1,1)/\sqrt{2}$. Compute the optimum in the slice, the loss floor, and the first latent gradient. Then replace $p$ by $2p$. Which answers change?
+
+  <details>
+    <summary>Solution to the projected search exercise</summary>
+
+    The closest point to $a$ on the line is $pp^\top a=(1.5,1.5)$, so the loss floor is $1/4$. The initial latent gradient is $-p^\top a=-3/\sqrt{2}$. With $2p$, the closest ambient point and loss floor are the same. The optimal latent coordinate halves and the initial latent gradient doubles. At the same learning rate the first ambient step is four times as large, because one factor of two enters when pulling the gradient back and another enters when mapping the step forward.
+
+  </details>
+
+  **What I take from the paper.** A fixed random slice is the baseline a learned nonlinear mapper should have to beat. Beating dense training’s coordinate count is an easy claim to make. Beating a simple restriction at the same coordinate count would be evidence that the map itself earns its complexity.
+
+  ## Learning with known geometry
+
+  Fang et al. take the geometry of the inputs as part of the problem specification [@fang2023manifolds]. Think of an input that represents a landmark configuration or an SPD matrix. If a response $y$ depends on $x\in M$, we can ask how to represent the regression function $f_0:M\to\mathbb R$ in a way that respects the domain.
+
+  An **extrinsic** approach embeds $M$ via $J$ and fits an ordinary network in the ambient representation, so the final predictor has form $\tilde f(J(x))$. An equivariant embedding preserves a transformation law: applying the group action to $x$ then embedding gives the same result as applying the corresponding ambient action to $J(x)$. Equivariance of the embedding gives the downstream model a representation with a known symmetry. The downstream predictor still needs appropriate constraints if it must itself be invariant or equivariant. The Grassmann projector is a useful example of encoding a quotient and retaining structure: changing the frame basis leaves $QQ^\top$ fixed; rotating ambient space by $U$ sends the projector to $UQQ^\top U^\top$.
+
+  Their **intrinsic** construction places local networks in tangent coordinates. Let $p_j$ be chart centers and $\tau_j$ a partition of unity supported in their chart domains. A version of the predictor is
+
+  $$
+  \hat f(x)=\sum_j\tau_j(x)\,h_j(\operatorname{Log}_{p_j}(x)),
+  \qquad \sum_j\tau_j(x)=1.
+  $$
+
+  Each network $h_j$ reads $d$ coordinates after identifying the tangent space with $\mathbb R^d$. The weights $\tau_j$ let adjacent descriptions agree smoothly at the level of the combined predictor. The logarithm only needs to be evaluated where its chart contributes. The sphere’s antipode shows why requiring one global logarithm would make the construction fail.
+
+  Their risk bounds for the two constructions, under the paper’s compactness, regularity, and regression assumptions, have the form
+
+  $$
+  \mathcal R(\hat f,f_0)\lesssim
+  n^{-2\beta/(2\beta+d)}(\log n)^3,
+  $$
+
+  where $\beta$ describes target smoothness, $d$ is the input manifold dimension, and $n$ is sample size. Here is a heuristic for the exponent. A chart of dimension $d$ can be resolved at spacing $h$ with on the order of $h^{-d}$ cells. For a $\beta$-smooth function, a suitable local approximation can incur squared bias on the order of $h^{2\beta}$. A variance term on the order of $1/(nh^d)$ balances it at $h\asymp n^{-1/(2\beta+d)}$. The paper proves bounds for neural estimators under its assumptions. The bias–variance calculation explains why the dimension of the domain appears in the exponent.
+
+  **What I take from the paper.** Geometry can justify a statistical gain if it specifies a function class and you can say exactly where dimension enters the argument. This result concerns observations on a manifold. Our training proposal concerns a map into weight space. The equivalent work for us is to specify that map, analyze what it allows, and measure whether it helps.
+
+  ## Mapping Networks
+
+  A nonlinear mapper can change the available directions as $z$ moves. To see what changes geometrically, compare a fixed line $\theta(z)=(z,0)$ with a curved map $\theta(z)=(z,z^2)$. Both have a one-dimensional search coordinate. The curved map can fit a family of targets lying on a parabola because its tangent $(1,2z)$ rotates as you move. This example grants us the map in advance. Finding a similarly useful map without first paying to learn the full dense solution is the research problem.
+
+  <WeightSearchDemo />
+
+  Move the target away from the origin. The best point on the fixed line matches its first coordinate and misses the second by $t^2$. Now ask yourself what happens if the real target moves to $(0,1)$ instead. The line’s best squared distance is $1$. For the parabola, the squared distance is $z^2+(z^2-1)^2$, minimized at $z^2=1/2$. Its minimum is $3/4$. At $z=0$, though, its first derivative vanishes. The example separates **approximation** from **optimization**: a better solution can exist in the family and still be invisible to a first-order step from a particular start.
+
+  ### What the mapper changes about gradient descent
+
+  Write $\theta=g(z)$, where $g$ is differentiable and $J=Dg(z)$. Then
+
+  $$
+  \nabla_z(\mathcal L\circ g)=J^\top\nabla_\theta\mathcal L,
+  \qquad
+  \Delta\theta=-\eta JJ^\top\nabla_\theta\mathcal L+O(\eta^2)
+  $$
+
+  for a small latent step with bounded derivatives. The two facts to watch are the rank of $J$ and its singular values. Rank bounds the dimension of locally reachable directions. Singular values determine how strongly the update moves along each reachable direction. If $J$ loses rank, even a large gradient in weight space can yield a tiny gradient in latent space.
+
+  When $J$ has full column rank, the matrix $G=J^\top J$ is the pullback metric induced by the ambient Euclidean metric. A step based on that metric would use $-G^{-1}J^\top\nabla_\theta\mathcal L$ in latent coordinates. Its first-order weight motion is the orthogonal projection of the negative weight gradient onto $\operatorname{im}J$. Ordinary latent SGD uses $JJ^\top$ instead. You can have the same reachable weights under two parametrizations and very different training dynamics. Implementing the metric inverse at LLM scale would add its own cost, so I would first measure conditioning rather than assume this is a practical optimizer.
+
+  **Work it out.** Reparametrize the parabola by $g_a(u)=(au,a^2u^2)$ for a constant $a>0$. Compare the first ambient step from $u=0$ for $a=1$ and $a=10$ under the same loss and learning rate. Then compare the first-order steps produced by the pullback metric.
+
+  <details>
+    <summary>Solution to the change of coordinates exercise</summary>
+
+    At zero, $Dg_a(0)=(a,0)^\top$. Ordinary latent gradient descent therefore gives a first-order ambient step $-\eta(a^2\partial_1\mathcal L,0)$. The factor is 100 for $a=10$ even though the underlying curve is identical. The metric is $G(0)=a^2$. Its inverse cancels that factor in the first-order ambient step, giving $-\eta(\partial_1\mathcal L,0)$ in either parametrization. This calculation also explains why a fair comparison should tune the learning rate or match the initial Jacobian scale.
+
+  </details>
+
+  ### What Sen and Mukherjee implement
+
+  Sen and Mukherjee use a trainable latent vector and a mapper whose fixed weights are modulated by the latent [@sen2026mapping]. In schematic notation, if $h_\omega$ is the weight generator and $Bz$ is its modulation,
+
+  $$
+  g(z)=h_{\omega_0+Bz}(z).
+  $$
+
+  The target network uses reshaped outputs of the mapper as its weights. The target still participates in the differentiable forward and backward computation. Its generated weights are functions of the latent and therefore do not each require an independent optimizer update. The paper considers a single latent vector, separate layer latents, and a grouped modulation variant for fine-tuning. Its objective adds stability, smoothness, and alignment penalties to task loss. Its Fashion-MNIST ablations compare these terms as well as different ways of training the mapper.
+
+  Their Mapping Theorem starts from an assumed low-dimensional embedded weight manifold and a loss that is locally Lipschitz near a good solution $\theta^\star$. A local chart gives a smooth map near that solution. If a generated point is within $\delta$ of $\theta^\star$ and inside the relevant neighborhood, a Lipschitz bound directly gives
+
+  $$
+  |\mathcal L(g(z))-\mathcal L(\theta^\star)|\le L\delta.
+  $$
+
+  This is a useful conditional statement about exchanging parameter approximation for loss approximation. Its chart starts near a good solution. In pretraining we need to specify the mapper before knowing where that solution is. For a given architecture, the first-order residual decomposes into a component in $\operatorname{im}J$ and one perpendicular to it. Linearized latent updates can cancel only the former. Claims about larger moves or global solvability require additional assumptions. A smooth map by itself gives no guarantee that gradient descent can find a good language model.
+
+  **What I take from the paper.** The CNN and LSTM experiments, and the ResNet fine-tuning case, show that this parameterization can work on the studied tasks. The paper’s reported reductions count trainable parameters. Its use of separate layer codes also flags a real scaling issue: fixed mapper storage grows, even when the count of trainable latents is tiny. Neither the theorem nor the experiments establish efficient transformer pretraining.
+
+  ## The LLM experiment
+
+  I would start with a small decoder-only transformer trained on next-token prediction. Keep the token embedding and output head under the same dense parameterization in every run. Map the attention and feed-forward matrices first. This tests the hypothesis about weight coordinates while allowing the vocabulary geometry to develop in the usual way.
+
+  ### Design the comparison around initialization
+
+  Start every arm from the same sampled dense checkpoint $\theta_0$ and make each restricted parameterization pass through that point at $z=0$. For a nonlinear generator $h$, one possible construction is
+
+  $$
+  g(z)=\theta_0+h(z)-h(0).
+  $$
+
+  Evaluate or cache the reference term consistently and count its storage and compute. If the mapper has independent trainable parameters, define exactly how the reference is held fixed and include those parameters in the budget. A particularly informative linear control is $\theta_0+Dh(0)z$ with the initial derivative frozen. It matches the nonlinear arm’s initial accessible directions and scales. It may be expensive to store directly, so a structured generator that can apply its initial tangent map efficiently makes this control more practical.
+
+  | Run | What it would help establish |
+  | --- | --- |
+  | Dense training | Validation loss, time, and memory for the full target model. |
+  | Fixed random subspace | How well a simple restriction works with the same coordinate budget. |
+  | Blockwise linear map | Whether allocating codes per layer or matrix explains a gain. |
+  | Nonlinear mapper | Whether changing directions during training improves the reachable loss or the resources needed to reach it. |
+
+  Match the number of independently optimized coordinates across the restricted arms, including mapper parameters and any penalty coefficients that are trained. Include a task-loss-only mapper as an ablation before adding the full Mapping Loss. Measure multiple latent budgets and multiple seeds. Keep the tokenizer, examples, sequence length, and evaluation data fixed. Give each method a comparable tuning budget. The random projection scale and the nonlinear mapper’s initial Jacobian both affect the sensible learning-rate range, so a shared nominal rate on its own would give a questionable comparison.
+
+  ### Measure resources at a common loss
+
+  First run the dense baseline and choose a validation loss it reaches reliably. Use a disjoint evaluation split for reporting the final result if the target or settings were chosen through validation. Report curves against processed tokens, elapsed time, and estimated compute. Report peak device memory and GPU-hours at the agreed threshold. If an arm never reaches it, report the stopping budget and the best loss achieved. Repeating the experiment from a pretrained checkpoint would answer a separate question about adaptation.
+
+  A rough memory accounting makes the distinction tangible. Adam maintains two moment values per independently optimized coordinate. At FP32 that is roughly $8D$ bytes for the dense moments and $8d$ for the mapped part’s latent moments, before counting any dense parameters kept in both arms. An actual run also stores weights, gradients, activations, mapper tensors, buffers, and communication state. A mapper that emits a dense matrix each step may save optimizer state and still raise peak memory. Profile the full step rather than treating the moment calculation as a measurement.
+
+  GaLore offers a different way to save those moment buffers. It projects matrix gradients into low-rank spaces and periodically refreshes the projection during pretraining [@zhao2024galore]. Updates from successive projections can accumulate along different directions in the dense weight matrix. For a memory claim I would add a GaLore run at the same peak-memory budget and charge its projection refreshes to elapsed time. How quickly does each method reach the target loss when each has the same memory to spend?
+
+  Compute is harder. Dense attention and MLP multiplications still cost what the target architecture requires if we emit dense weights. We also need the backward pass that communicates how generated weights affect the loss. One possible scaling path is a structured mapper that emits a low-rank update $UV^\top$ to a base weight $W_0$. Then, for a column activation $a$,
+
+  $$
+  (W_0+UV^\top)a=W_0a+U(V^\top a).
+  $$
+
+  This identity avoids materializing the full update. The multiplication by $W_0$ is still there, and the two extra products have a cost. In from-scratch training, rank-limited updates to a fixed random base could simply have too little capacity. Include a structured linear control with similar compute to see whether a reported advantage comes from the implementation or the nonlinear coordinate family.
+
+  ### What would make the idea convincing?
+
+  A credible first result would show that a nonlinear mapper reaches a reproducible held-out loss with less peak memory, without a substantial time penalty, and does better than the matched linear controls. A compute claim needs fewer GPU-hours to that same loss. If the gain appears only in adaptation, that is a result about a useful neighborhood around a pretrained model. If severe restrictions fail during pretraining, the latent dimension sweep can reveal where the quality starts to collapse and whether the mapper or the choice of budget is responsible.
+
+  The most interesting outcome would be a setting where the early phase needs more freedom and later training benefits from fewer coordinates. That would motivate measuring how useful directions change across training and trying a staged experiment, with the cost of finding those directions charged to the method. For now there is a simpler question we can answer: can a mapper chosen before training, at a fixed budget, preserve enough freedom to learn language and save a resource we actually measure?
+
+  ## References
+
+  </article>
+</main>

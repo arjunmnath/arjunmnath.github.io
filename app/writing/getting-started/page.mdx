@@ -1,0 +1,94 @@
+import { PostCover } from '@/components/post-cover'
+import { SiteNav } from '@/components/site-nav'
+import { ArticleContents } from '@/components/article-tools'
+
+export const metadata = { title: 'Getting started', description: 'A practical guide to the portfolio, MDX writing features, citations, and interactive article blocks.' }
+
+<SiteNav active="Writing" />
+
+<header className="article-masthead">
+  <PostCover slug="getting-started" hero />
+  <div className="masthead-copy">
+    <h1>Getting started with this site<span className="title-period">.</span></h1>
+  </div>
+</header>
+
+<main className="article-shell" id="main-content">
+  <dl className="masthead-meta">
+    <div><dt>Category</dt><dd>Site guide</dd></div>
+    <div><dt>Author</dt><dd>Arjun Manjunath</dd></div>
+    <div><dt>Reading time</dt><dd>5 min</dd></div>
+  </dl>
+  <ArticleContents items={[{ href: "#what-is-here", label: "What is here" }, { href: "#updating-portfolio-content", label: "Updating content" }, { href: "#writing-a-post", label: "Writing a post" }, { href: "#built-in-writing-features", label: "Writing features" }, { href: "#math-and-citations", label: "Math and citations" }, { href: "#building-an-interactive-block", label: "Interactive blocks" }, { href: "#run-the-site-locally", label: "Run locally" }]} />
+  <article className="prose">
+    <p className="article-deck">A field guide to the portfolio, writing, and interactive experiments.</p>
+
+    <p>This site is a portfolio first: it gives people a quick route to my projects, experience, education, and skills. The writing area is designed to grow over time, from short notes to longer explainers with interactive figures.</p>
+    <h2 id="what-is-here">What is here</h2>
+    <ul>
+      <li><strong>Home:</strong> selected projects, experience, education, skills, and recent writing.</li>
+      <li><strong>Projects:</strong> a fuller project list plus individual case-study pages summarizing context, work, outcomes, and tools.</li>
+      <li><strong>Writing:</strong> searchable long-form posts and explainers, including interactive figures, generated citations, reading progress, and section links. The RoPE article is a sample.</li>
+      <li><strong>Publication:</strong> the conference paper and award listed in the CV.</li>
+      <li><strong>CV:</strong> the resume PDF linked in the top navigation. The footer also links to the RSS feed.</li>
+    </ul>
+    <h2 id="updating-portfolio-content">Updating portfolio content</h2>
+    <p>Most of the homepage content is kept together in <code>lib/site-data.ts</code>. Update the project, experience, publication, skills, contact, and writing-index data there. Detailed project case-study copy lives in <code>app/projects/[slug]/page.tsx</code>. Project visuals are small SVG drawings in <code>components/project-visual.tsx</code> and can be replaced with real project figures or photos later.</p>
+    <h2 id="writing-a-post">Writing a post</h2>
+    <p>Posts live as MDX pages under <code>app/writing/</code>. Create a folder for the URL you want and add a <code>page.mdx</code>. Then add the post metadata to <code>writingEntries</code> in <code>lib/site-data.ts</code>; set <code>guide: false</code> for articles that belong in RSS. MDX supports Markdown headings, lists, links, tables, footnotes, fenced code blocks, LaTeX math with `$inline$` or `$$display$$` delimiters, and React components. Headings receive URL anchors automatically, and code blocks are highlighted at build time.</p>
+    <h2 id="built-in-writing-features">Built-in writing features</h2>
+    <p>The prose pipeline includes math typesetting, GitHub-flavored Markdown, heading anchors, and code highlighting. This small table shows which syntax to use and what it is for:</p>
+
+    | Feature | Write it like this | Useful for |
+    | --- | --- | --- |
+    | Inline math | `$\theta = 0.35$` | Symbols in a sentence |
+    | Display math | `$$\mathbf{q}_m = R(m\theta)\mathbf{q}$$` on separate lines | Important equations |
+    | Footnote | `A claim needs context.[^note]` | Brief clarifications |
+    | Citation link | `[Su et al. (2021)](https://arxiv.org/abs/2104.09864)` | Linking a source directly |
+    | Heading anchor | `[Jump to math](#math-and-citations)` | Linking to a section |
+
+    The table is rendered by GFM. Display and inline equations are rendered with KaTeX, while code fences are highlighted during the build. The heading below has an automatically generated URL anchor.
+
+    <h2 id="math-and-citations">Math and citations in practice</h2>
+ 
+    Use single dollar signs for inline math, as in $q_m=R(m\theta)q$. For a display equation, place double dollar signs on separate lines.
+
+    $$
+    q_m = R(m\theta)q,\qquad
+    q_m^\top k_n = q^\top R((n-m)\theta)k
+    $$
+
+    Copy this MDX to reproduce the display equation:
+
+    ```md
+    $$
+    q_m = R(m\theta)q,\qquad
+    q_m^\top k_n = q^\top R((n-m)\theta)k
+    $$
+    ```
+
+    RoPE rotates query and key vectors [@su2021roformer]. A footnote can add a clarification without interrupting the explanation.[^rope-paper]
+
+    Write the footnote marker after the sentence and add its definition elsewhere in the Markdown:
+
+    ```md
+    A short clarification belongs in a footnote.[^note]
+
+    [^note]: Put the clarification here.
+    ```
+
+    To generate a bibliography, add the source to `content/references.bib` and cite it with `[@key]` in Markdown prose. A citation points readers to a source. A footnote adds context to a particular sentence.
+
+    <h2 id="building-an-interactive-block">Building an interactive block</h2>
+    <p>Each interactive figure can be a custom React component, so the code is written for the specific idea the article needs to explain. Keep components in <code>components/</code>, use a client component only for controls or browser-side computation, and register the component in <code>mdx-components.tsx</code>. Then it can be placed in an article as a tag.</p>
+    <pre><code>{`import { MyExplorer } from '@/components/my-explorer'\n\n<MyExplorer initialValue={0.5} />`}</code></pre>
+    <p>The current example is <code>components/interactive-demo.tsx</code>. Its sliders update a vector-rotation drawing and similarity readout. For a heavier demo, split the large visualization into its own component and load it on demand; keep an explanatory caption or static figure so the article still reads clearly before the demo is used.</p>
+    <h2 id="run-the-site-locally">Run the site locally</h2>
+    <pre><code>{`npm install\nnpm run dev`}</code></pre>
+    <p>Then open <code>http://localhost:3000</code>. The project uses Next.js App Router, TypeScript, and MDX. Set <code>NEXT_PUBLIC_SITE_URL</code> to your canonical production URL before deployment; it powers canonical links, sitemap, RSS, and social metadata. Share previews use the site’s generated field-journal image. The content and components are meant to evolve as we decide what fits your actual work.</p>
+    <p>Footnotes are supported by GFM, and linked BibTeX citations use a bracketed citation key. Add each source to <code>content/references.bib</code>; the RoPE explainer demonstrates a generated citation and bibliography.</p>
+    <aside className="takeaway"><strong>As you add content:</strong> keep the homepage selective, give each project a clear contribution and outcome, and add interactions when they help a reader test an idea or see a relationship for themselves.</aside>
+  </article>
+</main>
+
+[^rope-paper]: RoPE stands for rotary position embedding. Each pair of coordinates can use a different rotation frequency.
